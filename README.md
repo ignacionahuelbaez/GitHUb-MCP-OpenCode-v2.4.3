@@ -1,26 +1,6 @@
 # GitHub MCP Server en OpenCode v2.4.3+
 
-> **Configuración completa, segura y automatizada** para integrar GitHub MCP Server con OpenCode.
-> Incluye: documentación, prompt ideal para agentes, script de setup y plantillas.
-
----
-
-## 🎯 Objetivo
-
-Permitir que **cualquier usuario (o su agente IA)** configure la integración GitHub ↔ OpenCode en **menos de 2 minutos**, sin exponer secretos, usando el servidor remoto oficial de GitHub.
-
----
-
-## 📦 Contenido del Repositorio
-
-| Archivo | Descripción |
-|---------|-------------|
-| `README.md` | Esta documentación completa |
-| `AGENT_PROMPT.md` | **Prompt ideal** para que un agente configure todo automáticamente |
-| `setup.sh` | Script bash interactivo/automatizado (usa `jq` si está disponible) |
-| `opencode.jsonc` | Configuración base de referencia |
-| `.env.example` | Plantilla vacía para variables de entorno |
-| `.gitignore` | Reglas de exclusión para secretos |
+> **Configuración en 2 minutos** — Conecta OpenCode a GitHub sin secretos en el código.
 
 ---
 
@@ -28,64 +8,67 @@ Permitir que **cualquier usuario (o su agente IA)** configure la integración Gi
 
 ### Opción A: Script automatizado (recomendado)
 ```bash
-# Clonar y ejecutar
 git clone https://github.com/ignacionahuelbaez/GitHUb-MCP-OpenCode-v2.4.3.git
 cd GitHUb-MCP-OpenCode-v2.4.3
-./setup.sh          # Modo interactivo (pide token oculto)
-# ./setup.sh --token TU_PAT  # Modo automatizado (CI/CD)
-# ./setup.sh --dry-run       # Ver qué haría sin cambios
+./setup.sh          # Te pide el token de forma segura (no queda en historial)
 ```
 
-### Opción B: Prompt ideal para agentes (copia/pega)
-```bash
-# 1. Copia el contenido de AGENT_PROMPT.md
-# 2. Pégalo en tu agente (OpenCode, Claude, Cursor, etc.)
-# 3. El agente hará todo automáticamente
-```
+### Opción B: Prompt para agentes (copia/pega)
+Copiar el contenido de [`AGENT_PROMPT.md`](AGENT_PROMPT.md) y pegarlo en tu agente (OpenCode, Claude, Cursor, Cline, etc.). El agente hará todo automáticamente.
 
-### Opción C: Manual (paso a paso)
-Ver [Configuración Manual](#-configuración-manual-paso-a-paso) abajo.
+### Opción C: Manual (3 pasos)
+Ver [Pasos manuales](#-pasos-manuales-3-pasos) abajo.
 
 ---
 
-## 🤖 Prompt Ideal para Agentes
+## 🔑 Cómo obtener tu GitHub Personal Access Token (PAT)
 
-El archivo **[`AGENT_PROMPT.md`](AGENT_PROMPT.md)** contiene un prompt **listo para copiar/pegar** en cualquier agente compatible (OpenCode, Claude Code, Cursor, Cline, etc.).
+**Necesario para que funcione.** Tienes dos opciones:
 
-### Qué hace el prompt:
-1. ✅ Crea `~/.config/opencode/.env` con permisos `600`
-2. ✅ Configura `~/.config/opencode/opencode.jsonc` con el servidor remoto oficial
-3. ✅ Actualiza `~/.config/opencode/.gitignore` con `.env` y `.env.*`
-4. ✅ Reinicia el servicio OpenCode
-5. ✅ Verifica que `github` aparece como `connected`
-6. ✅ Informa al usuario qué cambió y el estado final
+### Opción 1: Fine-grained PAT (recomendado, más seguro)
+1. Ve a: https://github.com/settings/personal-access-tokens/new
+2. **Token name**: `opencode-mcp`
+3. **Expiration**: 90 days (o la que prefieras)
+4. **Repository access**: `Only select repositories` → elige tus repos
+5. **Permissions** (Repository permissions):
+   - `Contents` → Read & write
+   - `Issues` → Read & write
+   - `Pull requests` → Read & write
+   - `Metadata` → Read (se marca solo)
+6. Click **Generate token**
+7. **Copia el token** (empieza con `github_pat_` — **no lo pierdas, no se vuelve a ver**)
 
-### Variables que el agente necesita del usuario:
-- `GITHUB_PERSONAL_ACCESS_TOKEN` — **Único secreto requerido**
+### Opción 2: Classic PAT (más simple, más permisos)
+1. Ve a: https://github.com/settings/tokens/new (classic)
+2. **Note**: `opencode-mcp`
+3. **Expiration**: 90 days
+4. **Scopes** (marca estos):
+   - ✅ `repo` (Full control of private repositories)
+   - ✅ `read:org` (Read org and team membership)
+   - ✅ `workflow` (Update GitHub Action workflows)
+   - ✅ `gist` (Create gists)
+5. Click **Generate token**
+6. **Copia el token** (empieza con `ghp_` — **no lo pierdas**)
 
-> **Nota**: El prompt es **idempotente** (se puede ejecutar múltiples veces sin romper nada) y **seguro** (nunca hardcodea tokens).
+> **¿Cuál elegir?** Fine-grained es más seguro (menos permisos). Classic es más rápido de crear. Ambos funcionan.
 
 ---
 
-## 🛠️ Configuración Manual (Paso a Paso)
+## 🛠️ Pasos Manuales (3 pasos)
 
-### Prerrequisitos
-- OpenCode v2.4.3+ instalado globalmente
-- GitHub Personal Access Token (PAT) con scopes: `repo`, `read:org`, `workflow`, `gist`
-  - Crear en: https://github.com/settings/tokens/new
-
-### 1. Crear archivo de entorno seguro
+### 1. Crear archivo de entorno (una sola vez)
 ```bash
 mkdir -p ~/.config/opencode
-# Opción interactiva (recomendada - token no queda en history):
-read -rsp "GitHub PAT: " TOKEN && echo
+
+# Opción interactiva (segura - token no queda en historial):
+read -rsp "Pega tu GitHub PAT aquí: " TOKEN && echo
 echo "GITHUB_PERSONAL_ACCESS_TOKEN=$TOKEN" > ~/.config/opencode/.env
 chmod 600 ~/.config/opencode/.env
 ```
 
-### 2. Configurar opencode.jsonc
+### 2. Verificar/actualizar configuración OpenCode
 ```bash
-# Si no existe, créalo:
+# Si no existe el archivo, créalo:
 cat > ~/.config/opencode/opencode.jsonc <<'EOF'
 {
   "$schema": "https://opencode.ai/config.json",
@@ -104,157 +87,89 @@ cat > ~/.config/opencode/opencode.jsonc <<'EOF'
 }
 EOF
 
-# Si YA existe, edita solo el bloque mcp.servers.github (preserva el resto)
-# Puedes usar: nano ~/.config/opencode/opencode.jsonc
+# Si YA existe, edita solo el bloque "github" dentro de mcp.servers
+# nano ~/.config/opencode/opencode.jsonc
 ```
 
-### 3. Proteger .env en .gitignore
-```bash
-grep -qxF '.env' ~/.config/opencode/.gitignore || echo '.env' >> ~/.config/opencode/.gitignore
-grep -qxF '.env.*' ~/.config/opencode/.gitignore || echo '.env.*' >> ~/.config/opencode/.gitignore
-```
-
-### 4. Reiniciar y verificar
+### 3. Reiniciar y verificar
 ```bash
 opencode service restart
 sleep 2
 opencode mcp list
-# Debe mostrar: ✓ github  connected
+# Debe mostrar:  ✓ github  connected
 ```
 
 ---
 
-## 🔧 Detalles Técnicos
+## ✅ Verificación Rápida
 
-### Configuración MCP (opencode.jsonc)
-```jsonc
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "servers": {
-      "github": {
-        "type": "remote",                           // Servidor remoto (no local)
-        "url": "https://api.githubcopilot.com/mcp/", // Servidor oficial GitHub
-        "oauth": false,                             // Deshabilita OAuth, usa PAT
-        "headers": {
-          "Authorization": "Bearer {env:GITHUB_PERSONAL_ACCESS_TOKEN}"
-        }
-      }
-    }
-  }
-}
-```
-
-### Por qué esta configuración:
-| Campo | Valor | Razón |
-|-------|-------|-------|
-| `type` | `remote` | Usa servidor hospedado por GitHub (sin Docker, sin build) |
-| `url` | `api.githubcopilot.com/mcp/` | Endpoint oficial, siempre actualizado |
-| `oauth` | `false` | Fuerza uso de PAT via header (evita flujo OAuth interactivo) |
-| `headers.Authorization` | `Bearer {env:...}` | Inyección segura de secretos via variable de entorno |
-
-### Variables de entorno soportadas por OpenCode
-| Sintaxis | Descripción |
-|----------|-------------|
-| `{env:VAR}` | Sustituye por valor de variable de entorno |
-| `{file:path}` | Sustituye por contenido de archivo |
-
-> OpenCode resuelve `{env:...}` al iniciar el servicio. Por eso **reiniciar el servicio** es obligatorio tras cambiar `.env`.
-
----
-
-## 🧪 Verificación y Troubleshooting
-
-### Verificación exitosa
 ```bash
-$ opencode mcp list
-✓ github  connected
-```
+# Estado del servidor
+opencode mcp list
 
-### Errores comunes y soluciones
-
-| Error | Causa | Solución |
-|-------|-------|----------|
-| `npm error 404 @github/github-mcp-server` | Usaste config local con paquete inexistente | Usa `type: "remote"` con URL oficial (ver config arriba) |
-| `Authorization header is badly formatted` | Variable no resuelta / servicio no reiniciado | `opencode service restart && opencode mcp list` |
-| `401 Unauthorized` | Token inválido/expirado | Genera nuevo PAT en GitHub Settings → Tokens |
-| `github failed: Connection refused` | Servicio OpenCode no corriendo | `opencode service restart` |
-| Sin herramientas github_* | Config no cargada / permisos | Verifica `opencode.jsonc` y reinicia servicio |
-
-### Debug avanzado
-```bash
-# Ver logs del servicio
-tail -f ~/.local/share/opencode/log/opencode.log | grep -i mcp
-
-# Test manual del token
-curl -H "Authorization: Bearer $GITHUB_PERSONAL_ACCESS_TOKEN" https://api.github.com/user
-
-# Ver config resuelta por OpenCode
-opencode api get /api/config | jq '.mcp.servers.github'
+# Probar que funciona (en una sesión OpenCode):
+# "Usa la herramienta github para listar mis repositorios"
 ```
 
 ---
 
-## 🔐 Seguridad
+## 🔒 Seguridad (Importante)
 
-### ✅ Buenas prácticas implementadas
-- **Nunca** tokens en `opencode.jsonc` (usa `{env:VAR}`)
-- `.env` con permisos `600` (solo owner read/write)
-- `.env` en `.gitignore` (nunca se commitea)
-- `.env.example` vacío como plantilla segura
-- Script `setup.sh` no loggea el token
-
-### ⚠️ Responsabilidades del usuario
-- Generar PAT con **scopes mínimos necesarios**
-- Rotar tokens periódicamente
-- No compartir `.env` ni tokens
-- Revocar tokens comprometidos inmediatamente
+| Qué NO hacer | Qué SÍ hacer |
+|--------------|--------------|
+| ❌ Poner el token en `opencode.jsonc` | ✅ Usar `{env:GITHUB_PERSONAL_ACCESS_TOKEN}` en el config |
+| ❌ Commitear `.env` a git | ✅ El `.gitignore` ya excluye `.env` y `.env.*` |
+| ❌ Compartir tu token | ✅ Cada usuario genera el suyo |
+| ❌ Usar token sin expiry | ✅ Pon expiración (90 días recomendado) |
 
 ---
 
-## 📋 Requisitos del Sistema
+## 📂 Archivos del Repo
 
-| Componente | Versión mínima | Notas |
-|------------|----------------|-------|
-| OpenCode | 2.4.3 | `opencode --version` |
-| GitHub PAT | - | Scopes: `repo`, `read:org`, `workflow`, `gist` |
-| jq | 1.6+ | Opcional (para merge seguro en script) |
-| bash | 4.0+ | Para `setup.sh` |
+| Archivo | Para qué sirve |
+|---------|----------------|
+| `README.md` | Esta guía |
+| `AGENT_PROMPT.md` | Prompt listo para copiar/pegar en tu agente |
+| `setup.sh` | Script interactivo (te pide token, configura todo) |
+| `opencode.jsonc` | Configuración base de referencia |
+| `.env.example` | Plantilla vacía |
+| `.gitignore` | Protege `.env` |
 
 ---
 
-## 🤝 Contribuir
+## 🐛 Troubleshooting
 
-1. Fork del repo
-2. Crea branch: `git checkout -b feature/mejora`
-3. Commit: `git commit -m "feat: descripción"`
-4. Push: `git push origin feature/mejora`
-5. Abre Pull Request
+| Error | Solución |
+|-------|----------|
+| `npm error 404 @github/github-mcp-server` | Usaste config antigua. Este repo usa servidor **remoto oficial** (URL arriba). |
+| `Authorization header is badly formatted` | El servicio no vio el `.env`. Ejecuta: `opencode service restart && opencode mcp list` |
+| `401 Unauthorized` | Token inválido/expirado. Genera uno nuevo en GitHub Settings → Tokens. |
+| `github failed: Connection refused` | OpenCode no está corriendo. `opencode service restart` |
+| No aparecen herramientas `github_*` | Config no cargada. Reinicia servicio y verifica `opencode.jsonc`. |
 
-### Ideas de mejora bienvenidas:
-- Soporte para GitHub Enterprise Server
-- Configuración multi-cuenta (work/personal)
-- Integración con 1Password/Bitwarden para tokens
-- Tests automatizados
-- Soporte Windows (PowerShell)
+---
+
+## 🤖 Para Agentes (Prompt Ideal)
+
+El archivo [`AGENT_PROMPT.md`](AGENT_PROMPT.md) contiene un prompt **completo y listo para usar**. Instrucciones:
+
+1. Abre `AGENT_PROMPT.md`
+2. Copia TODO el contenido del bloque de código (entre \`\`\`)
+3. Pégalo en tu agente (OpenCode, Claude Code, Cursor, Cline, etc.)
+4. El agente te pedirá tu token y configurará todo automáticamente
+
+---
+
+## 📋 Requisitos
+
+- OpenCode v2.4.3+ (`opencode --version`)
+- GitHub PAT válido (ver arriba)
+- Linux/macOS/WSL (tested en Fedora, Ubuntu, Debian, Arch)
 
 ---
 
 ## 📄 Licencia
 
-**MIT License** — Libre para uso personal, comercial y educativo.
+MIT — Libre para uso personal, comercial y educativo.
 
-> Este repositorio proporciona **plantillas y automatización**. Los secretos (PATs) son responsabilidad exclusiva de cada usuario y **nunca** forman parte del contenido versionado.
-
----
-
-## 🔗 Enlaces Útiles
-
-- [OpenCode Docs - MCP Servers](https://opencode.ai/docs/mcp-servers)
-- [GitHub MCP Server Oficial](https://github.com/github/github-mcp-server)
-- [Crear GitHub PAT](https://github.com/settings/tokens/new)
-- [OpenCode Config Schema](https://opencode.ai/config.json)
-
----
-
-*Generado para OpenCode v2.4.3+ • Compatible con Fedora, Ubuntu, Debian, Arch, macOS • Última actualización: Diciembre 2026*
+> Este repo da **plantillas y automatización**. Tu **PAT es tuyo** y nunca se sube a git.

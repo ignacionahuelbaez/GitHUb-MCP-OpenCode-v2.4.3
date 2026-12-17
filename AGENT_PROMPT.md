@@ -1,105 +1,77 @@
-# 🤖 Prompt Ideal para Agentes — Configuración GitHub MCP en OpenCode
-
-## Instrucciones para el Agente
-
-**Copia y pega este prompt completo en tu agente para que configure automáticamente la integración de GitHub MCP Server en OpenCode v2.4.3.**
+# 🤖 Prompt para Agentes — Configurar GitHub MCP en OpenCode
 
 ---
 
-### PROMPT PARA EL AGENTE
+## COPIA ESTE BLOQUE COMPLETO Y PÉGALO EN TU AGENTE
 
 ```
-Eres un ingeniero de configuración. Tu tarea es configurar la integración de GitHub MCP Server en OpenCode v2.4.3 para el usuario actual.
+Eres un asistente de configuración. Tu tarea: configurar GitHub MCP Server en OpenCode v2.4.3+ para el usuario actual.
 
-CONTEXTO DEL SISTEMA:
-- SO: Linux (Fedora/Ubuntu/Debian/Arch/etc.)
-- OpenCode instalado globalmente (v2.4.3+)
-- Configuración global: ~/.config/opencode/opencode.jsonc
-- El usuario YA TIENE un GitHub Personal Access Token (PAT) válido
+CONTEXTO:
+- SO: Linux (Fedora/Ubuntu/Debian/Arch/macOS/WSL)
+- OpenCode instalado globalmente v2.4.3+
+- Config global: ~/.config/opencode/opencode.jsonc
+- Usuario TIENE un GitHub PAT válido (fine-grained o classic)
 
-OBJETIVO:
-Crear una configuración limpia, segura y mantenible para que OpenCode pueda comunicarse con GitHub mediante MCP.
+OBJETIVO: Configuración limpia, segura, idempotente. Sin tokens en código.
 
-ARCHIVOS A CREAR/MODIFICAR (en orden):
+PASOS A EJECUTAR (en orden):
 
-1. ~/.config/opencode/.env (crear si no existe, permisos 600)
-   - Contenido: GITHUB_PERSONAL_ACCESS_TOKEN=<TOKEN_DEL_USUARIO>
-   - NUNCA escribir el token real en este archivo de instrucciones
-   - El usuario debe proporcionar su token
+1. VERIFICAR/CREAR ~/.config/opencode/.env
+   - Si NO existe: PEDIR token al usuario (input oculto), crearlo con chmod 600
+   - Si EXISTE: Verificar que tiene GITHUB_PERSONAL_ACCESS_TOKEN
 
-2. ~/.config/opencode/opencode.jsonc (modificar/crear)
-   - Asegurar que existe el bloque mcp.servers.github con:
-     * type: "remote"
-     * url: "https://api.githubcopilot.com/mcp/"
-     * oauth: false
-     * headers.Authorization: "Bearer {env:GITHUB_PERSONAL_ACCESS_TOKEN}"
-   - NO incluir tokens inline
-   - Preservar cualquier configuración existente no relacionada
+2. CONFIGURAR ~/.config/opencode/opencode.jsonc
+   - Leer archivo existente (o crear si no existe)
+   - Hacer merge inteligente: preservar TODO lo que no sea mcp.servers.github
+   - Establecer mcp.servers.github exactamente así:
+     {
+       "type": "remote",
+       "url": "https://api.githubcopilot.com/mcp/",
+       "oauth": false,
+       "headers": { "Authorization": "Bearer {env:GITHUB_PERSONAL_ACCESS_TOKEN}" }
+     }
+   - NO escribir tokens inline. Usar {env:...}
 
-3. ~/.config/opencode/.gitignore (actualizar)
-   - Añadir: .env y .env.* si no están
-
-PASOS A EJECUTAR:
-
-1. Verificar si existe ~/.config/opencode/.env
-   - Si NO existe: pedir al usuario su GitHub PAT y crearlo con chmod 600
-   - Si EXISTE: verificar que tiene GITHUB_PERSONAL_ACCESS_TOKEN
-
-2. Leer ~/.config/opencode/opencode.jsonc
-   - Si no existe: crearlo con $schema y el bloque mcp
-   - Si existe: hacer merge inteligente preservando otras claves
-   - Actualizar/crear mcp.servers.github con la config correcta
-
-3. Verificar ~/.config/opencode/.gitignore
+3. ACTUALIZAR ~/.config/opencode/.gitignore
    - Añadir .env y .env.* si faltan
 
-4. Ejecutar: opencode service restart
-5. Ejecutar: opencode mcp list
-6. Verificar que aparece: "✓ github  connected"
+4. REINICIAR SERVICIO Y VERIFICAR
+   - Ejecutar: opencode service restart
+   - Esperar 2s
+   - Ejecutar: opencode mcp list
+   - Confirmar que sale: "✓ github  connected"
 
-ERRORES COMUNES A MANEJAR:
-- "npm error 404 @github/github-mcp-server" → Usar servidor remoto (url arriba), NO local
-- "Authorization header is badly formatted" → Verificar que .env se cargó (restart service)
-- Token inválido → Pedir al usuario que genere nuevo PAT en github.com/settings/tokens
+ERRORES COMUNES Y SOLUCIÓN:
+- "npm error 404 @github/github-mcp-server" → Config antigua. Usar type:remote + URL oficial (arriba).
+- "Authorization header is badly formatted" → Variable no cargada. Reiniciar service.
+- "401 Unauthorized" → Token inválido. Pedir al usuario que genere nuevo PAT.
+- No connected → Verificar opencode.jsonc y reiniciar.
 
-SALIDA ESPERADA:
-Mostrar al usuario:
-- Qué archivos se crearon/modificaron
-- Resultado de opencode mcp list
-- Confirmación de que github está "connected"
+SALIDA FINAL REQUERIDA:
+"✅ Listo. Archivos: [lista]. Estado: github connected. 47 herramientas disponibles."
 
-NO HACER:
-- No hardcodear tokens en opencode.jsonc
-- No commitear .env a git
-- No eliminar configuraciones existentes sin confirmar
-- No asumir el token del usuario
-
-FORMATO DE RESPUESTA FINAL:
-"✅ Configuración completada. Archivos modificados: [lista]. Estado: github connected. Herramientas disponibles: 47."
+REGLAS DE ORO:
+- NUNCA hardcodear tokens
+- NUNCA commitear .env
+- NUNCA borrar config existente sin confirmar
+- SIEMPRE usar {env:VAR} para secretos
+- Idempotente: re-ejecutable sin romper nada
 ```
 
 ---
 
-## Cómo usar este prompt
+## Qué hace este prompt
 
-1. **Como usuario**: Copia el bloque del prompt (entre las marcas ```) y pégalo en tu agente (OpenCode, Claude, Cursor, etc.)
+| Paso | Acción |
+|------|--------|
+| 1 | Crea `~/.config/opencode/.env` con permisos 600 (pide token oculto) |
+| 2 | Configura `opencode.jsonc` con servidor remoto oficial (merge seguro) |
+| 3 | Protege `.env` en `.gitignore` |
+| 4 | Reinicia servicio y verifica `✓ github connected` |
 
-2. **Como desarrollador de agentes**: Este prompt está diseñado para ser:
-   - **Autocontenido**: Incluye todo el contexto necesario
-   - **Determinista**: Produce el mismo resultado cada vez
-   - **Seguro**: Nunca pide ni expone secretos en el código
-   - **Idempotente**: Se puede ejecutar múltiples veces sin romper nada
+## Variable que el agente necesita del usuario
 
-3. **Variables que el agente debe obtener del usuario**:
-   - `GITHUB_PERSONAL_ACCESS_TOKEN` — El único secreto requerido
+- `GITHUB_PERSONAL_ACCESS_TOKEN` — **Único secreto requerido**
 
----
-
-## Checklist de verificación para el agente
-
-- [ ] `.env` creado con permisos 600
-- [ ] `opencode.jsonc` tiene `mcp.servers.github` con config remota correcta
-- [ ] `.gitignore` incluye `.env` y `.env.*`
-- [ ] `opencode service restart` ejecutado
-- [ ] `opencode mcp list` muestra `✓ github connected`
-- [ ] Usuario informado de archivos cambiados y estado final
+> El usuario debe haber generado su PAT antes (ver README.md → "Cómo obtener tu GitHub PAT")
